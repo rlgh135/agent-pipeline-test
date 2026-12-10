@@ -1,0 +1,7 @@
+.env
+runs/
+data/*.duckdb
+data/*.duckdb.wal
+__pycache__/
+*.pyc
+.venv/

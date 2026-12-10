@@ -1,0 +1,3 @@
+anthropic[bedrock]>=2.18
+duckdb>=1.0
+pyyaml>=6.0

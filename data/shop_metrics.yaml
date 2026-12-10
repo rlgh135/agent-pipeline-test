@@ -1,0 +1,105 @@
+# shop_metrics 지표 뷰 정의 (가상 데이터)
+# - dimensions: 나눠 볼 기준(컬럼)
+# - measures: 집계 지표. expr 은 GROUP BY 와 함께 쓰는 SQL 식이다.
+# 에이전트는 이 파일을 두 가지로 쓴다.
+#   방식 A: describe_view 도구로 전체(식 포함)를 읽는다.
+#   방식 B(b2): SQL 노드 프롬프트에 식을 뺀 요약(이름 · 표시명 · 설명 · 동의어)을 넣는다.
+name: shop_metrics
+comment: 가상 온라인 쇼핑몰의 일별 주문 · 방문 지표. 테스트 입점사는 이미 빠져 있다. 날짜 컬럼은 order_date.
+filter: is_test = false (뷰 안에서 이미 적용됨)
+
+dimensions:
+  - name: order_date
+    display_name: 날짜
+    comment: 주문 · 방문이 일어난 날짜(일 단위)
+    synonyms: [일자, 날짜, 기준일]
+  - name: region
+    display_name: 지역
+    comment: 배송 · 접속 지역. 수도권, 영남, 호남, 충청, 강원제주
+    synonyms: [지역, 권역]
+  - name: channel
+    display_name: 판매 채널
+    comment: 자사몰, 오픈마켓, 라이브커머스
+    synonyms: [채널, 판매처]
+  - name: device
+    display_name: 디바이스
+    comment: 모바일, PC
+    synonyms: [기기, 접속 기기]
+  - name: seller_name
+    display_name: 입점사
+    comment: 상품을 판매한 입점 업체 이름(입점사01 ~ 입점사12). ID는 seller_id
+    synonyms: [입점사, 판매자, 셀러, 입점 업체]
+  - name: brand
+    display_name: 브랜드
+    comment: 상품 브랜드. 한 브랜드가 여러 입점사에 걸칠 수 있다(입점사와 다르다)
+    synonyms: [브랜드]
+  - name: category
+    display_name: 카테고리
+    comment: 가전, 패션, 식품, 생활, 뷰티
+    synonyms: [카테고리, 제품군, 상품군, 품목]
+  - name: is_estimated
+    display_name: 잠정치 여부
+    comment: 데이터 최신일 기준 최근 3일은 아직 확정되지 않은 잠정치(true)다. 데이터가 없다는 뜻이 아니다
+    synonyms: [잠정치, 확정 여부]
+
+measures:
+  - name: order_count
+    display_name: 주문 수
+    expr: SUM(order_count)
+    comment: 주문 건수
+    synonyms: [주문, 주문수, 주문 건수]
+  - name: quantity
+    display_name: 판매 수량
+    expr: SUM(quantity)
+    comment: 판매된 상품 개수
+    synonyms: [수량, 판매량]
+  - name: gross_revenue
+    display_name: 총매출
+    expr: SUM(gross_amount)
+    comment: 할인 · 취소 · 반품을 빼기 전 금액(원)
+    synonyms: [총매출, 거래액, GMV]
+  - name: net_revenue
+    display_name: 순매출
+    expr: SUM(net_revenue)
+    comment: 총매출에서 할인 · 취소 · 반품을 뺀 금액(원). 매출이라고만 하면 순매출을 쓴다
+    synonyms: [매출, 순매출, 넷매출]
+  - name: asp
+    display_name: 평균 판매 단가
+    expr: SUM(net_revenue) / NULLIF(SUM(quantity), 0)
+    comment: 순매출 / 판매 수량
+    synonyms: [ASP, 객단가, 단가, 평균 단가]
+  - name: sessions
+    display_name: 방문 세션 수
+    expr: SUM(sessions)
+    comment: 상품 · 카테고리 페이지 방문 세션 수
+    synonyms: [방문, 방문수, 세션, 트래픽, 유입]
+  - name: bounce_rate
+    display_name: 이탈률
+    expr: SUM(bounces) / NULLIF(SUM(sessions), 0)
+    comment: 한 페이지만 보고 나간 세션 비율. 분자 bounces, 분모 sessions
+    synonyms: [이탈률, 바운스율]
+  - name: cart_rate
+    display_name: 장바구니 담기율
+    expr: SUM(cart_adds) / NULLIF(SUM(sessions), 0)
+    comment: 장바구니 담기 / 세션. 분자 cart_adds, 분모 sessions
+    synonyms: [장바구니율, 담기율]
+  - name: cvr
+    display_name: 전환율(세션 기준)
+    expr: SUM(order_count) / NULLIF(SUM(sessions), 0)
+    comment: 주문 수 / 세션 수. 장바구니 대비 전환율(cart_cvr)과 다르다
+    synonyms: [전환율, CVR, 구매 전환율]
+  - name: cart_cvr
+    display_name: 전환율(장바구니 기준)
+    expr: SUM(order_count) / NULLIF(SUM(cart_adds), 0)
+    comment: 주문 수 / 장바구니 담기 수
+    synonyms: [장바구니 전환율]
+  - name: estimated_days
+    display_name: 잠정치 일수
+    expr: COUNT(DISTINCT CASE WHEN is_estimated THEN order_date END)
+    comment: 조회 기간 중 아직 확정되지 않은(잠정치) 날의 수. 데이터가 있는 날 수가 아니다
+    synonyms: [잠정치 일수]
+  - name: data_days
+    display_name: 데이터 일수
+    expr: COUNT(DISTINCT order_date)
+    comment: 조회 기간 중 데이터가 있는 날의 수
+    synonyms: [데이터 일수, 일수]
