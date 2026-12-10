@@ -103,4 +103,4 @@ python -m eval.score runs/<시각>
 
 ## 라이선스
 
-라이선스는 저장소 소유자가 정해 추가한다.
+[MIT](LICENSE)
